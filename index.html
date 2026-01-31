@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>N.S Shopping</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #FF6600;
+            --secondary: #E0E0E0;
+            --text: #333;
+            --white: #ffffff;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; padding: 0; background-color: #f4f4f4; padding-bottom: 100px; }
+        
+        /* HEADER */
+        header { background: var(--white); padding: 15px; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 5px rgba(0,0,0,0.1); display: flex; justify-content: space-between; align-items: center; }
+        .logo { font-size: 24px; font-weight: bold; color: var(--primary); }
+        .header-icons { display: flex; gap: 15px; align-items: center; }
+        .wishlist-badge { position: relative; cursor: pointer; }
+        #wish-count { position: absolute; top: -8px; right: -8px; background: red; color: white; font-size: 10px; padding: 2px 5px; border-radius: 50%; }
+
+        /* CATEGORIES */
+        .categories { display: flex; overflow-x: auto; padding: 10px; background: var(--white); gap: 10px; border-bottom: 1px solid #ddd; }
+        .cat-btn { background: var(--secondary); border: none; padding: 8px 15px; border-radius: 20px; white-space: nowrap; font-weight: 500; cursor: pointer; }
+        .cat-btn.active { background: var(--primary); color: var(--white); }
+
+        /* PRODUCTS GRID */
+        .products-container { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px; }
+        .product-card { background: var(--white); border-radius: 10px; padding: 10px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); position: relative; display: flex; flex-direction: column; justify-content: space-between; }
+        
+        .wish-icon { position: absolute; top: 10px; right: 10px; color: #ccc; cursor: pointer; font-size: 18px; z-index: 10; }
+        .wish-icon.active { color: #ff4757; }
+
+        .product-img { font-size: 40px; margin-bottom: 5px; }
+        .product-name { font-size: 13px; margin: 5px 0; color: var(--text); font-weight: 600; line-height: 1.4; }
+        .product-detail { font-size: 11px; color: #777; margin-bottom: 5px; }
+        .product-price { font-weight: bold; font-size: 15px; margin-bottom: 8px; }
+        
+        /* ADD BUTTON & QTY CONTROL */
+        .add-btn { background: var(--white); border: 1px solid var(--primary); color: var(--primary); padding: 5px; border-radius: 5px; cursor: pointer; font-weight: bold; width: 100%; height: 35px; }
+        .qty-control { display: flex; align-items: center; justify-content: space-between; background: var(--primary); color: white; border-radius: 5px; height: 35px; overflow: hidden; }
+        .qty-btn { background: transparent; border: none; color: white; width: 30px; height: 100%; cursor: pointer; font-weight: bold; font-size: 18px; }
+        .qty-val { font-weight: bold; font-size: 14px; }
+
+        /* CART BAR */
+        .cart-bar { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--white); padding: 15px; box-shadow: 0 -2px 10px rgba(0,0,0,0.1); display: none; justify-content: space-between; align-items: center; box-sizing: border-box; z-index: 1000; }
+        .view-cart-btn { background: var(--primary); color: var(--white); border: none; padding: 10px 20px; border-radius: 8px; font-weight: bold; }
+
+        /* MODAL */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; justify-content: center; align-items: end; }
+        .modal-content { background: var(--white); width: 100%; padding: 20px; border-radius: 20px 20px 0 0; max-height: 85vh; overflow-y: auto; box-sizing: border-box; }
+        .form-input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 8px; margin-bottom: 10px; box-sizing: border-box; }
+        .whatsapp-btn { background: #25D366; color: white; width: 100%; padding: 14px; border: none; border-radius: 8px; font-weight: bold; font-size: 16px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <div class="logo">N.S Shopping</div>
+            <span style="font-size:12px; color:#666;"><i class="fas fa-map-marker-alt"></i> New Delhi</span>
+        </div>
+        <div class="header-icons">
+            <div class="wishlist-badge" onclick="showWishlist()">
+                <i class="fas fa-heart" style="font-size: 24px; color: #ff4757;"></i>
+                <span id="wish-count">0</span>
+            </div>
+            <i class="fas fa-user-circle" style="font-size: 28px; color: var(--primary); margin-left:10px;"></i>
+        </div>
+    </header>
+
+    <div class="categories">
+        <button class="cat-btn active" onclick="renderProducts('all', this)">All</button>
+        <button class="cat-btn" onclick="renderProducts('drinks', this)">Drinks</button>
+        <button class="cat-btn" onclick="renderProducts('snacks', this)">Snacks</button>
+        <button class="cat-btn" onclick="renderProducts('biscuit', this)">Biscuits</button>
+        <button class="cat-btn" onclick="renderProducts('water', this)">Water</button>
+    </div>
+
+    <div class="products-container" id="products-list"></div>
+
+    <div class="cart-bar" id="cart-bar">
+        <div>
+            <h4 id="item-count" style="margin:0;">0 Items</h4>
+            <small id="subtotal-price" style="color:#666;">Total: ₹0</small>
+        </div>
+        <button class="view-cart-btn" onclick="openCheckout()">View Cart &gt;</button>
+    </div>
+
+    <div class="modal" id="checkout-modal">
+        <div class="modal-content">
+            <span style="float:right; font-size:24px; cursor:pointer;" onclick="closeCheckout()">&times;</span>
+            <h2>Checkout</h2>
+            <div id="cart-summary" style="margin-bottom:15px;"></div>
+            
+            <input type="text" id="c-name" class="form-input" placeholder="Your Name">
+            <select id="c-area" class="form-input">
+                <option value="">Select Area</option>
+                <option value="Lajpat Nagar">Lajpat Nagar</option>
+                <option value="South Ex">South Ex</option>
+                <option value="Kalkaji">Kalkaji</option>
+                <option value="Other">Other</option>
+            </select>
+            <textarea id="c-address" class="form-input" rows="2" placeholder="Full Address"></textarea>
+
+            <button class="whatsapp-btn" onclick="sendOrder()"><i class="fab fa-whatsapp"></i> Place Order</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. PRODUCT DATA ---
+        const products = [
+            { id: 101, name: "Bisleri Water", detail: "250ml", price: 6, cat: "water", img: "💧" },
+            { id: 102, name: "Bisleri Water", detail: "500ml", price: 10, cat: "water", img: "💧" },
+            { id: 103, name: "Bisleri Water", detail: "1 Liter", price: 20, cat: "water", img: "💧" },
+            { id: 104, name: "Bisleri Water", detail: "2 Liter", price: 30, cat: "water", img: "💧" },
+
+            { id: 201, name: "Coca Cola (Can)", detail: "180ml", price: 24, cat: "drinks", img: "🥤" },
+            { id: 202, name: "Sprite (Can)", detail: "180ml", price: 24, cat: "drinks", img: "🥤" },
+            { id: 203, name: "Thums Up (Can)", detail: "180ml", price: 24, cat: "drinks", img: "🥤" },
+            { id: 204, name: "Fanta (Can)", detail: "180ml", price: 24, cat: "drinks", img: "🥤" },
+            { id: 206, name: "Coca Cola", detail: "300ml", price: 39, cat: "drinks", img: "🥤" },
+            { id: 207, name: "Sprite", detail: "300ml", price: 39, cat: "drinks", img: "🥤" },
+            { id: 210, name: "Coke/Sprite Bottle", detail: "250ml", price: 17, cat: "drinks", img: "🍾" },
+            { id: 212, name: "Coke/Sprite Bottle", detail: "1 Liter", price: 46, cat: "drinks", img: "🍾" },
+            { id: 213, name: "Coke/Sprite Bottle", detail: "2 Liter", price: 90, cat: "drinks", img: "🍾" },
+
+            { id: 301, name: "Lays Green", detail: "Small", price: 9, cat: "snacks", img: "🥔" },
+            { id: 302, name: "Lays Green", detail: "Medium", price: 18, cat: "snacks", img: "🥔" },
+            { id: 303, name: "Lays Green", detail: "Large", price: 27, cat: "snacks", img: "🥔" },
+            { id: 304, name: "Lays Green", detail: "Family", price: 45, cat: "snacks", img: "🥔" },
+            { id: 306, name: "Lays Blue", detail: "Small", price: 9, cat: "snacks", img: "🥔" },
+            { id: 307, name: "Lays Blue", detail: "Medium", price: 18, cat: "snacks", img: "🥔" },
+            { id: 310, name: "Lays Red", detail: "Medium", price: 18, cat: "snacks", img: "🥔" },
+            { id: 312, name: "Uncle Chips", detail: "Small", price: 9, cat: "snacks", img: "🥣" },
+            { id: 313, name: "Uncle Chips", detail: "Medium", price: 18, cat: "snacks", img: "🥣" },
+            
+            { id: 314, name: "Kurkure Masala", detail: "Small", price: 8, cat: "snacks", img: "🍟" },
+            { id: 315, name: "Kurkure Masala", detail: "Medium", price: 16, cat: "snacks", img: "🍟" },
+            { id: 321, name: "Puffcorn Cheese", detail: "Small", price: 8, cat: "snacks", img: "🧀" },
+
+            { id: 401, name: "Parle-G Gold", detail: "Small", price: 5, cat: "biscuit", img: "🍪" },
+            { id: 402, name: "Parle-G Gold", detail: "Medium", price: 10, cat: "biscuit", img: "🍪" },
+            { id: 403, name: "Parle-G Gold", detail: "Large", price: 20, cat: "biscuit", img: "🍪" },
+            { id: 404, name: "Oreo Vanilla", detail: "Small", price: 10, cat: "biscuit", img: "🍪" },
+            { id: 405, name: "Oreo Vanilla", detail: "Medium", price: 20, cat: "biscuit", img: "🍪" },
+            { id: 407, name: "Mom's Magic", detail: "Pack", price: 10, cat: "biscuit", img: "🍪" }
+        ];
+
+        // --- 2. APP STATE ---
+        let cart = {};
+        let wishlist = [];
+
+        // --- 3. FUNCTIONS ---
+
+        function renderProducts(filterType, btnElement) {
+            const container = document.getElementById('products-list');
+            container.innerHTML = '';
+
+            // Handle Button Styles
+            if(btnElement) {
+                document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+                btnElement.classList.add('active');
+            }
+
+            // Loop through products
+            let hasItems = false;
+            products.forEach(p => {
+                const isWish = wishlist.includes(p.id);
+                let show = false;
+
+                if (filterType === 'all') show = true;
+                else if (filterType === 'wishlist' && isWish) show = true;
+                else if (p.cat === filterType) show = true;
+
+                if (show) {
+                    hasItems = true;
+                    const card = document.createElement('div');
+                    card.className = 'product-card';
+                    card.innerHTML = `
+                        <i class="fas fa-heart wish-icon ${isWish ? 'active' : ''}" onclick="toggleWish(${p.id})"></i>
+                        <div class="product-img">${p.img}</div>
+                        <div class="product-name">${p.name}</div>
+                        <div class="product-detail">${p.detail}</div>
+                        <div class="product-price">₹${p.price}</div>
+                        <div id="action-${p.id}">${getButtonHTML(p.id)}</div>
+                    `;
+                    container.appendChild(card);
+                }
+            });
+
+            if(!hasItems && filterType === 'wishlist') {
+                container.innerHTML = '<p style="grid-column:span 2; text-align:center; padding:20px;">No items in Wishlist ❤️</p>';
+            }
+        }
+
+        function getButtonHTML(id) {
+            if (cart[id]) {
+                return `
+                <div class="qty-control">
+                    <button class="qty-btn" onclick="updateQty(${id}, -1)">-</button>
+                    <span class="qty-val">${cart[id]}</span>
+                    <button class="qty-btn" onclick="updateQty(${id}, 1)">+</button>
+                </div>`;
+            } else {
+                return `<button class="add-btn" onclick="updateQty(${id}, 1)">ADD</button>`;
+            }
+        }
+
+        function updateQty(id, change) {
+            if (!cart[id]) cart[id] = 0;
+            cart[id] += change;
+            
+            if (cart[id] <= 0) {
+                delete cart[id];
+            }
+
+            // Update only the button part of the UI
+            const btnContainer = document.getElementById(`action-${id}`);
+            if (btnContainer) btnContainer.innerHTML = getButtonHTML(id);
+
+            updateCartBar();
+        }
+
+        function updateCartBar() {
+            let count = 0;
+            let total = 0;
+            for (let [id, qty] of Object.entries(cart)) {
+                const p = products.find(x => x.id == id);
+                if (p) {
+                    count += qty;
+                    total += p.price * qty;
+                }
+            }
+            document.getElementById('item-count').innerText = `${count} Items`;
+            document.getElementById('subtotal-price').innerText = `Item Total: ₹${total}`;
+            document.getElementById('cart-bar').style.display = count > 0 ? 'flex' : 'none';
+        }
+
+        function toggleWish(id) {
+            if (wishlist.includes(id)) {
+                wishlist = wishlist.filter(x => x !== id);
+            } else {
+                wishlist.push(id);
+            }
+            document.getElementById('wish-count').innerText = wishlist.length;
+            
+            // Refresh current view to update heart color
+            const activeBtn = document.querySelector('.cat-btn.active');
+            const currentCat = activeBtn ? activeBtn.innerText.toLowerCase() : 'all';
+            
+            // Only re-render if we are NOT in wishlist view (to prevent items jumping)
+            // If in wishlist view, re-render to remove item
+            const isWishlistView = document.querySelector('.wishlist-badge').getAttribute('data-active') === 'true';
+            
+            if(isWishlistView) {
+                showWishlist();
+            } else {
+                // Just update the heart icon manually to save performance
+                const heart = document.querySelector(`#action-${id}`).parentElement.querySelector('.wish-icon');
+                if(heart) {
+                    if(wishlist.includes(id)) heart.classList.add('active');
+                    else heart.classList.remove('active');
+                }
+            }
+        }
+
+        function showWishlist() {
+            document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector('.wishlist-badge').setAttribute('data-active', 'true');
+            renderProducts('wishlist', null);
+        }
+
+        function openCheckout() {
+            document.getElementById('checkout-modal').style.display = 'flex';
+            const summary = document.getElementById('cart-summary');
+            
+            let itemTotal = 0;
+            let html = '';
+
+            for (let [id, qty] of Object.entries(cart)) {
+                const p = products.find(x => x.id == id);
+                if(p) {
+                    itemTotal += p.price * qty;
+                    html += `<div style="display:flex; justify-content:space-between; margin-bottom:5px; font-size:14px;">
+                        <span>${p.name} x ${qty}</span>
+                        <span>₹${p.price * qty}</span>
+                    </div>`;
+                }
+            }
+
+            // DELIVERY LOGIC
+            let delCharge = 0;
+            if (itemTotal < 99) delCharge = 50;
+            else if (itemTotal < 199) delCharge = 30;
+            else delCharge = 20; // 200 or greater
+
+            let grandTotal = itemTotal + delCharge;
+
+            summary.innerHTML = `
+                ${html}
+                <hr style="border:0; border-top:1px dashed #ccc; margin:10px 0;">
+                <div style="display:flex; justify-content:space-between;"><span>Items:</span><span>₹${itemTotal}</span></div>
+                <div style="display:flex; justify-content:space-between; color:red;"><span>Delivery:</span><span>₹${delCharge}</span></div>
+                <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:18px; margin-top:10px;">
+                    <span>Total:</span><span>₹${grandTotal}</span>
+                </div>
+            `;
+        }
+
+        function closeCheckout() {
+            document.getElementById('checkout-modal').style.display = 'none';
+        }
+
+        function sendOrder() {
+            const name = document.getElementById('c-name').value;
+            const area = document.getElementById('c-area').value;
+            const addr = document.getElementById('c-address').value;
+
+            if(!name || !area || !addr) { alert("Please fill details"); return; }
+
+            let msg = `*New Order* 🛒\nName: ${name}\nArea: ${area}\nAddress: ${addr}\n\n*Order List:*\n`;
+            let total = 0;
+
+            for (let [id, qty] of Object.entries(cart)) {
+                const p = products.find(x => x.id == id);
+                if(p) {
+                    msg += `• ${p.name} (${p.detail}) x ${qty} = ₹${p.price * qty}\n`;
+                    total += p.price * qty;
+                }
+            }
+
+            let delCharge = 0;
+            if (total < 99) delCharge = 50;
+            else if (total < 199) delCharge = 30;
+            else delCharge = 20;
+
+            msg += `\nItem Total: ₹${total}\nDelivery: ₹${delCharge}\n*GRAND TOTAL: ₹${total + delCharge}*`;
+
+            window.open(`https://wa.me/919217802135?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        // --- 4. STARTUP ---
+        window.onload = function() {
+            renderProducts('all', document.querySelector('.cat-btn'));
+        }
+
+    </script>
+</body>
+</html>
